@@ -1,0 +1,288 @@
+<div class="plugin-update-widget">
+  <!-- Header -->
+  <div class="widget-header">
+    <h2>Plugin Update Manager</h2>
+    <div class="header-actions">
+      <span class="plugin-count" ng-if="c.data.plugins.length > 0">
+        {{c.data.plugins.length}} plugin(s) with available updates
+      </span>
+      <a class="btn btn-default btn-sm"
+         href="/now/nav/ui/classic/params/target/sys_upgrade_history_list.do%3Fsysparm_userpref_module%3Dc3a0e4280a0a0b8a00d7689e5378feb6%26sysparm_clear_stack%3Dtrue"
+         target="_blank"
+         title="View upgrade history">
+        <i class="fa fa-history"></i> Update History
+      </a>
+      <button class="btn btn-default btn-sm"
+              ng-click="c.refreshPlugins()"
+              ng-disabled="c.data.updating"
+              title="Refresh plugin list">
+        <i class="fa fa-refresh"></i> Refresh
+      </button>
+    </div>
+  </div>
+
+  <!-- Progress Section -->
+  <div class="progress-section" ng-if="c.data.updating">
+    <div class="progress-info">
+      <span class="current-action">
+        <i class="fa fa-cog fa-spin"></i>
+        Updating: <strong>{{c.data.currentPlugin}}</strong>
+      </span>
+      <span class="progress-count">
+        {{c.data.completedCount}} of {{c.data.totalSelected}} completed
+        ({{c.data.totalSelected - c.data.completedCount}} remaining)
+      </span>
+    </div>
+    <label class="progress-label">Overall Progress</label>
+    <div class="progress">
+      <div class="progress-bar"
+           role="progressbar"
+           ng-class="{
+             'progress-bar-info progress-bar-striped active': c.data.updating,
+             'progress-bar-success': c.data.updateComplete && c.data.failedPlugins.length === 0,
+             'progress-bar-warning': c.data.updateComplete && c.data.failedPlugins.length > 0
+           }"
+           ng-style="{ width: c.data.progressPercent + '%' }">
+        {{c.data.progressPercent}}%
+      </div>
+    </div>
+    <!-- Current Plugin Progress -->
+    <div class="current-plugin-progress">
+      <div class="current-plugin-info">
+        <span class="current-plugin-label">
+          {{c.data.currentPluginStatusLabel || 'Waiting...'}}
+        </span>
+        <span class="current-plugin-pct">{{c.data.currentPluginPercent}}%</span>
+      </div>
+      <div class="progress">
+        <div class="progress-bar progress-bar-info"
+             role="progressbar"
+             ng-style="{ width: c.data.currentPluginPercent + '%' }">
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-danger btn-sm" ng-click="c.cancelUpdate()">
+      <i class="fa fa-stop"></i> Stop After Current
+    </button>
+  </div>
+
+  <!-- Completion Summary -->
+  <div class="completion-summary" ng-if="c.data.updateComplete">
+    <div class="alert alert-success" ng-if="c.data.failedPlugins.length === 0">
+      <i class="fa fa-check-circle"></i>
+      All {{c.data.successPlugins.length}} plugin(s) updated successfully!
+    </div>
+    <div ng-if="c.data.failedPlugins.length > 0">
+      <div class="alert alert-warning">
+        <i class="fa fa-exclamation-triangle"></i>
+        {{c.data.successPlugins.length}} succeeded, {{c.data.failedPlugins.length}} failed
+      </div>
+      <div class="failed-list">
+        <strong>Failed Updates:</strong>
+        <ul>
+          <li ng-repeat="fp in c.data.failedPlugins">
+            <strong>{{fp.name}}</strong>: {{fp.message}}
+          </li>
+        </ul>
+      </div>
+    </div>
+    <button class="btn btn-default btn-sm" ng-click="c.refreshPlugins()">
+      <i class="fa fa-refresh"></i> Refresh List
+    </button>
+  </div>
+
+  <!-- No Plugins Message -->
+  <div class="alert alert-info" ng-if="!c.data.plugins || c.data.plugins.length === 0">
+    <i class="fa fa-info-circle"></i> All plugins are up to date. No updates available.
+  </div>
+
+  <!-- Filters + Plugin Table -->
+  <div class="content-layout" ng-if="c.data.plugins.length > 0">
+
+    <!-- Filter Sidebar -->
+    <div class="filter-sidebar">
+      <div class="filter-search">
+        <div class="search-input-wrapper">
+          <i class="fa fa-search"></i>
+          <input type="text"
+                 class="form-control input-sm"
+                 placeholder="Search plugins..."
+                 ng-model="c.data.searchText"
+                 ng-change="c.onSearchChange()">
+          <i class="fa fa-times search-clear"
+             ng-if="c.data.searchText"
+             ng-click="c.data.searchText = ''; c.onSearchChange()"></i>
+        </div>
+      </div>
+      <div class="filter-group">
+        <div class="filter-header" ng-click="c.toggleFilterGroup('vendor')">
+          <i class="fa" ng-class="c.data.filterOpen.vendor ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+          Offered By
+        </div>
+        <div class="filter-options" ng-if="c.data.filterOpen.vendor">
+          <label ng-repeat="opt in c.getVendorOptions()">
+            <input type="checkbox"
+                   ng-checked="c.data.filters.vendor.indexOf(opt) > -1"
+                   ng-click="c.toggleFilter('vendor', opt)">
+            {{opt}}
+          </label>
+        </div>
+      </div>
+      <div class="filter-group">
+        <div class="filter-header" ng-click="c.toggleFilterGroup('priceType')">
+          <i class="fa" ng-class="c.data.filterOpen.priceType ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+          Price Type
+        </div>
+        <div class="filter-options" ng-if="c.data.filterOpen.priceType">
+          <label ng-repeat="opt in c.getPriceTypeOptions()">
+            <input type="checkbox"
+                   ng-checked="c.data.filters.priceType.indexOf(opt) > -1"
+                   ng-click="c.toggleFilter('priceType', opt)">
+            {{opt}}
+          </label>
+        </div>
+      </div>
+      <div class="filter-group">
+        <div class="filter-header">
+          <i class="fa fa-key"></i>
+          License
+        </div>
+        <div class="filter-options license-filter-options">
+          <select class="form-control input-sm"
+                  ng-model="c.data.licenseFilter"
+                  ng-change="c.onLicenseFilterChange()">
+            <option value="all">All plugins</option>
+            <option value="installable">Installable only</option>
+            <option value="license_required">License required only</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-default btn-xs btn-clear-filters"
+              ng-if="c.data.searchText || c.data.filters.vendor.length > 0 || c.data.filters.priceType.length > 0 || c.data.licenseFilter !== 'all'"
+              ng-click="c.clearFilters()">
+        <i class="fa fa-times"></i> Clear Filters
+      </button>
+    </div>
+
+    <!-- Plugin Table -->
+    <div class="plugin-table-wrapper">
+
+    <!-- Page Size + Info Bar -->
+    <div class="table-controls">
+      <div class="page-size-selector">
+        <span>Show</span>
+        <button ng-repeat="size in c.data.pageSizeOptions"
+                class="btn btn-xs"
+                ng-class="{'btn-primary': c.data.pageSize === size, 'btn-default': c.data.pageSize !== size}"
+                ng-click="c.setPageSize(size)">
+          {{size}}
+        </button>
+        <span>per page</span>
+      </div>
+      <div class="table-info">
+        Showing {{(c.data.currentPage - 1) * c.data.pageSize + 1}}-{{c.data.currentPage * c.data.pageSize > c.getFilteredPlugins().length ? c.getFilteredPlugins().length : c.data.currentPage * c.data.pageSize}} of {{c.getFilteredPlugins().length}}
+        <span ng-if="c.getFilteredPlugins().length !== c.data.plugins.length" class="text-muted">
+          ({{c.data.plugins.length}} total)
+        </span>
+      </div>
+    </div>
+
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          <th class="col-checkbox">
+            <input type="checkbox"
+                   ng-checked="c.data.selectAll"
+                   ng-click="c.toggleSelectAll()"
+                   ng-disabled="c.data.updating"
+                   title="Select all plugins (all pages)">
+          </th>
+          <th>Plugin Name</th>
+          <th>Current Version</th>
+          <th>Available Version</th>
+          <th class="col-status">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr ng-repeat="plugin in c.getPagedPlugins()"
+            ng-class="{
+              'row-updating': plugin.status === 'updating',
+              'row-success': plugin.status === 'success',
+              'row-failed': plugin.status === 'failed'
+            }">
+          <td class="col-checkbox">
+            <input type="checkbox"
+                   ng-model="plugin.selected"
+                   ng-change="c.onPluginToggle()"
+                   ng-disabled="c.data.updating">
+          </td>
+          <td>
+            <a class="plugin-link" ng-href="/now/app-manager/home/app/id/{{plugin.sys_id}}/v/{{plugin.current_version}}" target="_blank">
+              <strong>{{plugin.name}}</strong>
+              <i class="fa fa-external-link plugin-link-icon"></i>
+            </a>
+            <span ng-if="plugin.license_ok === false" class="badge-license-required">
+              <i class="fa fa-lock"></i> License Required
+            </span>
+            <div class="plugin-id text-muted" ng-if="plugin.plugin_id">
+              {{plugin.plugin_id}}
+            </div>
+          </td>
+          <td>{{plugin.current_version}}</td>
+          <td>{{plugin.available_version}}</td>
+          <td class="col-status">
+            <span ng-if="plugin.status === 'updating'" class="status-updating">
+              <i class="fa fa-spinner fa-spin"></i> Updating...
+            </span>
+            <span ng-if="plugin.status === 'success'" class="status-success">
+              <i class="fa fa-check"></i> Updated
+            </span>
+            <span ng-if="plugin.status === 'failed'" class="status-failed">
+              <i class="fa fa-times"></i> Failed
+            </span>
+            <span ng-if="!plugin.status" class="status-pending">
+              <i class="fa fa-clock-o"></i> Needs Update
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination Controls -->
+    <div class="pagination-controls">
+      <button class="btn btn-default btn-sm"
+              ng-click="c.prevPage()"
+              ng-disabled="c.data.currentPage <= 1">
+        <i class="fa fa-chevron-left"></i> Prev
+      </button>
+      <span class="page-numbers">
+        <button ng-repeat="page in c.getPageNumbers()"
+                class="btn btn-sm"
+                ng-class="{'btn-primary': page === c.data.currentPage, 'btn-default': page !== c.data.currentPage}"
+                ng-click="c.goToPage(page)">
+          {{page}}
+        </button>
+      </span>
+      <button class="btn btn-default btn-sm"
+              ng-click="c.nextPage()"
+              ng-disabled="c.data.currentPage >= c.getTotalPages()">
+        Next <i class="fa fa-chevron-right"></i>
+      </button>
+    </div>
+    </div>
+  </div>
+
+  <!-- Action Bar -->
+  <div class="action-bar" ng-if="c.data.plugins.length > 0 && !c.data.updating && !c.data.updateComplete">
+    <span class="selected-info">
+      {{c.getSelectedCount()}} of {{c.data.plugins.length}} selected
+    </span>
+    <button class="btn btn-primary"
+            ng-click="c.startBatchUpdate()"
+            ng-disabled="c.getSelectedCount() === 0">
+      <i class="fa fa-download"></i>
+      Start Batch Update ({{c.getSelectedCount()}})
+    </button>
+  </div>
+</div>
